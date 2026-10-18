@@ -18,6 +18,8 @@ import QuartzCore
 //   wheel DX DY [precise|line] [REPEAT]  | scrollto INDEX | action SELECTOR:
 //   select INDEX... | contextmenu INDEX | appearance dark|light | perf NAME SECONDS SPEED
 //   expect KEY OP VALUE | expect exists true|false PATH | state | note TEXT
+//   Demo recording: record start NAME | record stop | caption [TEXT] |
+//       glide SECONDS SPEED | copydir SRC -> DST
 
 @MainActor
 enum Harness {
@@ -88,7 +90,9 @@ enum Harness {
         case "key":
             await key(args[0])
         case "clickitem":
-            await click(item: Int(args[0])!, count: Int(args.count > 1 ? args[1] : "1") ?? 1,
+            // INDEX, or vN for the Nth visible photo.
+            let index = args[0].hasPrefix("v") ? gallery.visibleRange.lowerBound + Int(args[0].dropFirst())! : Int(args[0])!
+            await click(item: index, count: Int(args.count > 1 ? args[1] : "1") ?? 1,
                         modifiers: args.count > 2 ? flags(args[2]) : [])
         case "marquee":
             await marquee(from: Int(args[0])!, to: Int(args[1])!)
@@ -129,6 +133,23 @@ enum Harness {
         case "fullscreen":
             window.toggleFullScreen(nil)
             await pause(1.5)
+        case "copydir":
+            let paths = rest.components(separatedBy: " -> ")
+            try? FileManager.default.removeItem(atPath: paths[1])
+            try? FileManager.default.copyItem(atPath: paths[0], toPath: paths[1])
+        case "record":
+            if args[0] == "start" { Recorder.start(name: args[1]) } else { Recorder.stop() }
+        case "caption":
+            DemoOverlay.shared.caption(rest.isEmpty ? nil : rest)
+            await pause(0.15)
+        case "glide":
+            let scroller = gallery.autoScroller
+            scroller.style = .continuous
+            scroller.speed = Double(args[1])!
+            scroller.start()
+            await pause(Double(args[0])!)
+            scroller.stop()
+            gallery.apply(wc.settings)
         case "responder":
             emit("RESPONDER \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil") key=\(window.isKeyWindow) active=\(NSApp.isActive)")
         case "state":
@@ -279,6 +300,7 @@ enum Harness {
             mods.insert(.function)
             if ["up", "down", "left", "right"].contains(name) { mods.insert(.numericPad) }
         }
+        if Recorder.isRecording { DemoOverlay.shared.showKeys(spec) }
         let typed = mods.contains(.shift) && chars.count == 1 ? chars.uppercased() : chars
         let event = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: mods,
                                      timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
@@ -347,6 +369,7 @@ enum Harness {
 
     static func click(item index: Int, count: Int, modifiers: NSEvent.ModifierFlags) async {
         guard let point = windowPoint(ofItem: index) else { emit("WARN no item \(index)"); return }
+        if Recorder.isRecording { DemoOverlay.shared.ripple(at: point, count: count, modifiers: modifiers) }
         for c in 1...count {
             NSApp.postEvent(mouseEvent(.leftMouseDown, at: point, clickCount: c, modifiers: modifiers), atStart: false)
             NSApp.postEvent(mouseEvent(.leftMouseUp, at: point, clickCount: c, modifiers: modifiers), atStart: false)
@@ -463,6 +486,187 @@ enum Harness {
                      100 * Double(hitches) / Double(intervals.count),
                      100 * Double(sampler.blankFrames) / Double(ts.count),
                      100 * Double(sampler.blankCells) / Double(max(sampler.cellSamples, 1))))
+    }
+}
+// MARK: - Demo recording
+
+/// Captures the app's own window as JPEG frames on a background thread
+/// (no Screen Recording permission needed), plus an ffmpeg concat list with
+/// each frame's real duration.
+final class Recorder: @unchecked Sendable {
+    private static var current: Recorder?
+    @MainActor static var isRecording: Bool { current != nil }
+
+    private let dir: URL
+    private let windowID: CGWindowID
+    private let lock = NSLock()
+    private var running = true
+    private var times: [Double] = []
+    private var thread: Thread?
+
+    private init(dir: URL, windowID: CGWindowID) {
+        self.dir = dir
+        self.windowID = windowID
+    }
+
+    @MainActor static func start(name: String) {
+        let dir = Harness.out.appendingPathComponent(name)
+        try? FileManager.default.removeItem(at: dir)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let recorder = Recorder(dir: dir, windowID: CGWindowID(Harness.window.windowNumber))
+        current = recorder
+        let thread = Thread { recorder.loop(fps: 30) }
+        thread.qualityOfService = .userInitiated
+        recorder.thread = thread
+        thread.start()
+        Harness.emit("RECORD start \(name)")
+    }
+
+    @MainActor static func stop() {
+        guard let recorder = current else { return }
+        current = nil
+        recorder.lock.lock()
+        recorder.running = false
+        recorder.lock.unlock()
+        while recorder.thread?.isFinished == false { usleep(10_000) }
+        recorder.writeConcatList()
+        Harness.emit("RECORD stop frames=\(recorder.times.count)")
+    }
+
+    private func loop(fps: Double) {
+        let start = CACurrentMediaTime()
+        var n = 0
+        while true {
+            lock.lock()
+            let keepGoing = running
+            lock.unlock()
+            if !keepGoing { break }
+            let t = CACurrentMediaTime() - start
+            if let image = CGWindowListCreateImage(.null, .optionIncludingWindow, windowID,
+                                                   [.boundsIgnoreFraming, .nominalResolution]) {
+                let url = dir.appendingPathComponent(String(format: "frame-%05d.jpg", n)) as CFURL
+                if let dest = CGImageDestinationCreateWithURL(url, "public.jpeg" as CFString, 1, nil) {
+                    CGImageDestinationAddImage(dest, image, [kCGImageDestinationLossyCompressionQuality: 0.92] as CFDictionary)
+                    CGImageDestinationFinalize(dest)
+                    times.append(t)
+                    n += 1
+                }
+            }
+            let next = start + Double(n) / fps
+            let wait = next - CACurrentMediaTime()
+            if wait > 0 { usleep(useconds_t(wait * 1_000_000)) }
+        }
+    }
+
+    private func writeConcatList() {
+        var lines: [String] = []
+        for (i, t) in times.enumerated() {
+            let duration = i + 1 < times.count ? times[i + 1] - t : 1.0 / 30
+            lines.append(String(format: "file 'frame-%05d.jpg'\nduration %.4f", i, duration))
+        }
+        if !times.isEmpty { lines.append(String(format: "file 'frame-%05d.jpg'", times.count - 1)) }
+        try? lines.joined(separator: "\n").write(to: dir.appendingPathComponent("frames.txt"), atomically: true, encoding: .utf8)
+    }
+}
+
+/// Captions, keystroke badges and click ripples drawn over the window while
+/// recording a demo. Lives above the rotating host, so it never turns sideways.
+@MainActor
+final class DemoOverlay {
+    static let shared = DemoOverlay()
+
+    private let captionBox = NSView()
+    private let captionLabel = NSTextField(labelWithString: "")
+    private let keyBox = NSView()
+    private let keyLabel = NSTextField(labelWithString: "")
+    private var keyTimer: Timer?
+    private var installed = false
+
+    private func install() {
+        guard !installed else { return }
+        installed = true
+        let root = Harness.gallery.view
+        for (box, label, size) in [(captionBox, captionLabel, CGFloat(22)), (keyBox, keyLabel, CGFloat(24))] {
+            box.wantsLayer = true
+            box.layer?.backgroundColor = NSColor(white: 0, alpha: 0.72).cgColor
+            box.layer?.cornerRadius = 12
+            box.alphaValue = 0
+            box.translatesAutoresizingMaskIntoConstraints = false
+            label.font = .systemFont(ofSize: size, weight: .semibold)
+            label.textColor = .white
+            label.alignment = .center
+            label.translatesAutoresizingMaskIntoConstraints = false
+            box.addSubview(label)
+            root.addSubview(box, positioned: .above, relativeTo: nil)
+            NSLayoutConstraint.activate([
+                label.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 22),
+                label.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -22),
+                label.topAnchor.constraint(equalTo: box.topAnchor, constant: 12),
+                label.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -12),
+            ])
+        }
+        NSLayoutConstraint.activate([
+            captionBox.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            captionBox.bottomAnchor.constraint(equalTo: root.bottomAnchor, constant: -72),
+            captionBox.widthAnchor.constraint(lessThanOrEqualTo: root.widthAnchor, constant: -60),
+            keyBox.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
+            keyBox.topAnchor.constraint(equalTo: root.topAnchor, constant: 20),
+        ])
+    }
+
+    func caption(_ text: String?) {
+        install()
+        let box = captionBox
+        if let text { captionLabel.stringValue = text }
+        box.superview?.addSubview(box, positioned: .above, relativeTo: nil)
+        NSAnimationContext.runAnimationGroup { ctx in
+            ctx.duration = 0.25
+            box.animator().alphaValue = text == nil ? 0 : 1
+        }
+    }
+
+    func showKeys(_ spec: String) {
+        install()
+        let names = ["cmd": "⌘", "shift": "⇧", "opt": "⌥", "ctrl": "⌃", "space": "Space", "delete": "⌫",
+                     "return": "↩", "esc": "esc", "up": "↑", "down": "↓", "left": "←", "right": "→",
+                     "=": "+", "pageup": "Page Up", "pagedown": "Page Down", "home": "Home", "end": "End"]
+        keyLabel.stringValue = spec.split(separator: "+").map { names[String($0)] ?? $0.uppercased() }.joined()
+        let box = keyBox
+        box.superview?.addSubview(box, positioned: .above, relativeTo: nil)
+        box.alphaValue = 1
+        keyTimer?.invalidate()
+        keyTimer = Timer.scheduledTimer(withTimeInterval: 1.1, repeats: false) { _ in
+            MainActor.assumeIsolated {
+                NSAnimationContext.runAnimationGroup { ctx in
+                    ctx.duration = 0.3
+                    box.animator().alphaValue = 0
+                }
+            }
+        }
+    }
+
+    func ripple(at windowPoint: NSPoint, count: Int, modifiers: NSEvent.ModifierFlags) {
+        install()
+        let root = Harness.gallery.view
+        let p = root.convert(windowPoint, from: nil)
+        let ring = NSView(frame: NSRect(x: p.x - 22, y: p.y - 22, width: 44, height: 44))
+        ring.wantsLayer = true
+        ring.layer?.cornerRadius = 22
+        ring.layer?.borderWidth = 3
+        ring.layer?.borderColor = NSColor.white.cgColor
+        ring.layer?.backgroundColor = NSColor(white: 1, alpha: 0.25).cgColor
+        ring.layer?.shadowOpacity = 0.6
+        ring.layer?.shadowRadius = 4
+        root.addSubview(ring, positioned: .above, relativeTo: nil)
+        if modifiers.contains(.command) { showKeys("cmd+click") }
+        if modifiers.contains(.shift) { showKeys("shift+click") }
+        if count == 2 { showKeys("double-click") }
+        NSAnimationContext.runAnimationGroup({ ctx in
+            ctx.duration = 0.6
+            ring.animator().alphaValue = 0
+        }, completionHandler: {
+            MainActor.assumeIsolated { ring.removeFromSuperview() }
+        })
     }
 }
 #endif

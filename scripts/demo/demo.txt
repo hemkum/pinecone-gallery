@@ -1,0 +1,92 @@
+# README demo video. Run with scripts/demo/make-demo.sh.
+# Records only the app's own window; uses a disposable copy of "Sample Photos".
+size 1280 760
+appearance dark
+copydir $DATA/Sample Photos -> $WORK/../Sample Photos
+action autoScrollContinuous:
+record start frames
+caption Pinecone Gallery: a fast, minimal photo viewer for macOS
+wait 2.4
+caption Open any folder. Nothing is imported or copied.
+wait 1.4
+open $WORK/../Sample Photos
+waitload 10
+wait 1.0
+caption Grid: photos edge to edge, no names or padding
+glide 2.6 420
+caption Bigger or smaller thumbnails (or pinch)
+key cmd+=
+wait 0.7
+key cmd+=
+wait 1.0
+key cmd+-
+wait 0.8
+caption Turn cropping off to see whole photos
+key cmd+5
+waitload
+wait 0.6
+glide 2.2 380
+caption Double-click for Flow: full width, one after another
+clickitem v1 2
+waitload
+wait 0.8
+glide 3.0 520
+caption Arrow keys jump photo to photo
+key down
+wait 0.9
+key down
+wait 0.9
+caption Scroll sideways, too
+key cmd+4
+waitload
+wait 0.4
+glide 2.6 520
+key cmd+3
+waitload
+caption Select photos, delete with ⌫, undo with ⌘Z
+key cmd+1
+key cmd+5
+scrollto 0
+waitload
+wait 0.6
+clickitem 1
+wait 0.4
+clickitem 3 1 cmd
+wait 0.4
+clickitem 6 1 cmd
+wait 0.8
+key delete
+wait 1.8
+key cmd+z
+wait 1.8
+key esc
+wait 0.3
+caption Auto-scroll for hands-free viewing
+key space
+wait 3.6
+key space
+caption …or photo by photo, at ten speeds
+key cmd+2
+waitload
+action autoScrollStepped:
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+key space
+wait 6.6
+key space
+action autoScrollContinuous:
+caption Sideways mode: stand your Mac on its side like a book
+key cmd+l
+waitload
+wait 0.8
+glide 2.6 420
+key cmd+l
+waitload
+wait 0.4
+caption github.com/hemkum/pinecone-gallery
+wait 2.8
+caption
+wait 0.4
+record stop
