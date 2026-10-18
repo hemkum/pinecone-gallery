@@ -12,12 +12,15 @@ version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resource
 tag="v$version"
 zip="PineconeGallery-$version.zip"
 
+# Git over HTTPS with gh's login, whatever protocol gh or git default to.
+ghgit() { git -c credential.helper= -c 'credential.helper=!gh auth git-credential' "$@"; }
+
 if [ -n "$(git status --porcelain)" ]; then echo "Commit your changes first."; exit 1; fi
 git fetch --tags --quiet
 if ! git rev-parse "$tag" >/dev/null 2>&1; then
     git tag -a "$tag" -m "Pinecone Gallery $version"
 fi
-git push origin main "$tag"
+ghgit push origin main "$tag"
 
 echo "Waiting for the release build…"
 sleep 10
@@ -32,15 +35,18 @@ echo "$zip sha256 $sha"
 if ! gh repo view "$TAP" >/dev/null 2>&1; then
     gh repo create "$TAP" --public --description "Homebrew tap for Pinecone Gallery"
 fi
-gh repo clone "$TAP" "$work/tap" -- --quiet 2>/dev/null || git init --quiet "$work/tap"
+ghgit clone --quiet "https://github.com/$TAP.git" "$work/tap" 2>/dev/null || git init --quiet "$work/tap"
 mkdir -p "$work/tap/Casks"
 sed -e "s/\"VERSION\"/\"$version\"/" -e "s/\"SHA256\"/\"$sha\"/" packaging/homebrew/pinecone-gallery.rb \
     > "$work/tap/Casks/pinecone-gallery.rb"
+if [ ! -f "$work/tap/README.md" ]; then
+    printf '# hemkum/tap\n\nHomebrew tap for [Pinecone Gallery](https://github.com/%s).\n\n```bash\nbrew install --cask hemkum/tap/pinecone-gallery\n```\n' "$REPO" > "$work/tap/README.md"
+fi
 cd "$work/tap"
-git add Casks/pinecone-gallery.rb
+git add Casks/pinecone-gallery.rb README.md
 git -c user.name="$(git -C "$OLDPWD" config user.name)" -c user.email="$(git -C "$OLDPWD" config user.email)" \
     commit --quiet -m "pinecone-gallery $version"
 git branch -M main
 git remote get-url origin >/dev/null 2>&1 || git remote add origin "https://github.com/$TAP.git"
-git push --quiet origin main
+ghgit push --quiet origin main
 echo "Released $tag. Install with: brew install --cask hemkum/tap/pinecone-gallery"
