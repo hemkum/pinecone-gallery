@@ -2,7 +2,9 @@
 
 A fast, minimal photo viewer for macOS that opens any folder as it is. No importing, no library, no titles or file info taking up space: just your photos, edge to edge, in a grid or one after another.
 
-![Grid view](docs/screenshots/grid.jpg)
+[![Pinecone Gallery in action: grid, flow, selection, auto-scroll and sideways mode](docs/demo.webp)](https://github.com/hemkum/pinecone-gallery/releases/download/v1.0.0/pinecone-gallery-demo.mp4)
+
+<sub>Preview at 1.5× speed. Click it for the full one-minute video.</sub>
 
 Finder shows images with names and spacing around them; Photos wants everything imported first. Pinecone Gallery sits in between: point it at a folder and scroll.
 
@@ -112,6 +114,8 @@ make test       # layout engine unit tests
 make e2e        # end-to-end UI scenarios with screenshots and frame timing
 make release    # universal zip in dist/
 ```
+
+`scripts/demo/make-demo.sh` re-records the demo video and the README preview from `scripts/demo/demo.txt`.
 
 The code is plain AppKit in `Sources/`, no dependencies and no Xcode project. [AGENTS.md](AGENTS.md) explains the architecture, the design decisions and the traps worth knowing before changing anything.
 
