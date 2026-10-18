@@ -1,0 +1,48 @@
+# Unusual files and folders.
+size 1100 760
+open $DATA/edge
+waitload
+state
+expect count >= 15
+expect broken == 0
+expect title == edge
+shot 00-edge-grid
+action toggleSquareThumbnails:
+waitload
+shot 01-edge-justified
+action toggleSquareThumbnails:
+key cmd+2
+waitload
+shot 02-edge-flow
+key cmd+1
+# Subfolders.
+action toggleIncludeSubfolders:
+waitload
+state
+expect count >= 18
+action toggleIncludeSubfolders:
+waitload
+# Empty folder.
+open $DATA/empty
+wait 1
+expect gallery == empty
+shot 03-empty-folder
+# Opening an image opens its folder in Flow at that image.
+open $DATA/synthetic/img_0050.jpg
+waitload
+expect mode == flow
+expect current == 49
+expect title == synthetic
+key cmd+1
+# Live changes: a new file appears, then the folder disappears.
+open $WORK
+waitload
+state
+copyfile $DATA/synthetic/img_0001.jpg -> $WORK/zz_new.jpg
+wait 1
+expect currentName != -
+state
+rmpath $WORK
+wait 1.5
+expect gallery == empty
+shot 04-folder-gone

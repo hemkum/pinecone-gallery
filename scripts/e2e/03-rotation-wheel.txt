@@ -1,0 +1,43 @@
+# Scroll-wheel and trackpad routing, plain and rotated.
+size 1100 760
+open $DATA/synthetic
+waitload
+key cmd+2
+waitload
+# Trackpad, unrotated: fingers up (negative dy) scrolls forward.
+wheel 0 -40 precise 12
+expect offsetY > 100
+expect autoscroll == false
+scrollto 0
+# Rotate left: content turned counterclockwise; reading-forward is a swipe toward screen-left.
+key cmd+l
+expect rotation == left
+expect hud contains Rotated left
+waitload
+shot 00-rotated-left-flow
+wheel -40 0 precise 12
+expect offsetY > 100
+shot 01-rotated-left-scrolled
+scrollto 0
+# Rotate right: reading-forward is a swipe toward screen-right.
+key cmd+r
+expect rotation == right
+waitload
+wheel 40 0 precise 12
+expect offsetY > 100
+shot 02-rotated-right-flow
+key cmd+1
+waitload
+shot 03-rotated-right-grid
+key cmd+r
+expect rotation == none
+# Horizontal layout: a vertical swipe or wheel scrolls sideways.
+key cmd+4
+waitload
+wheel 0 -40 precise 8
+expect offsetX > 100
+# And a horizontal trackpad swipe still works directly.
+scrollto 0
+wheel -40 0 precise 10
+expect offsetX > 100
+key cmd+3

@@ -1,0 +1,32 @@
+# README screenshots: make harness && PINECONE_DATA=<folder with "Sample Photos"> scripts/e2e/run.sh scripts/screenshots.txt
+size 1280 800
+appearance dark
+open $DATA/Sample Photos
+action zoomIn:
+waitload 15
+wait 1
+shot grid
+action toggleSquareThumbnails:
+waitload 15
+wait 1
+shot justified
+action toggleSquareThumbnails:
+action showFlow:
+scrollto 3
+waitload 15
+wait 1
+shot flow
+action showGrid:
+appearance light
+select 1 2 6
+waitload
+wait 0.5
+shot selection
+action scrollHorizontally:
+action showFlow:
+scrollto 8
+waitload 15
+wait 1
+shot horizontal
+action scrollVertically:
+action showGrid:

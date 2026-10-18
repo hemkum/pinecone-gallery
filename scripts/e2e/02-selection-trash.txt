@@ -1,0 +1,58 @@
+# Selecting photos, Move to Trash, Undo / Redo, Copy, Move to Folder.
+# Runs on $WORK, a disposable copy of the edge-case folder.
+size 1100 760
+open $WORK
+waitload
+state
+expect gallery == shown
+shot 00-edge-grid
+clickitem 0
+expect selected == 1
+clickitem 3 1 cmd
+expect selected == 2
+clickitem 6 1 shift
+expect selected >= 3
+expect subtitle contains selected
+shot 01-selection
+contextmenu 3
+key esc
+expect selected == 0
+# Trash with ⌘⌫, then undo and redo.
+clickitem 1
+state
+key cmd+delete
+expect undo == Move to Trash
+expect hud contains Moved 1 photo to Trash
+expect exists false $WORK/animated.gif
+shot 02-after-trash
+key cmd+z
+wait 1.5
+expect exists true $WORK/animated.gif
+expect selected == 1
+expect selectedNames == animated.gif
+key cmd+shift+z
+expect exists false $WORK/animated.gif
+key cmd+z
+wait 1.5
+expect exists true $WORK/animated.gif
+# Plain Delete key also trashes; multiple at once.
+clickitem 2
+clickitem 4 1 cmd
+key delete
+expect hud contains Moved 2 photos
+key cmd+z
+wait 1.5
+expect selected == 2
+# Copy puts file URLs on the pasteboard.
+key cmd+c
+expect hud contains Copied 2 photos
+# Move to Folder (panel bypassed), then undo.
+mkdir $WORK/../moved
+transfer move $WORK/../moved
+expect hud contains Moved 2 photos to
+expect undo == Move
+key cmd+z
+wait 1.5
+expect redo == Move
+expect selected == 2
+state

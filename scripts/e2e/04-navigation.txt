@@ -1,0 +1,68 @@
+# Double-click, Return, zoom, keyboard selection, paging, resize anchoring.
+size 1100 760
+open $DATA/synthetic
+waitload
+expect columns == 5
+key cmd+=
+expect columns == 4
+key cmd+-
+key cmd+-
+expect columns == 6
+key cmd+=
+# Double-click a photo: Flow at that photo, selection cleared.
+clickitem 7 2
+expect mode == flow
+expect current == 7
+expect selected == 0
+shot 00-flow-from-doubleclick
+key down
+expect current == 7
+key return
+expect mode == grid
+expect current <= 7
+# Zoom past one column opens Flow; zoom out of Flow returns to Grid.
+action zoomIn:
+action zoomIn:
+action zoomIn:
+action zoomIn:
+expect columns == 1
+action zoomIn:
+expect mode == flow
+action zoomOut:
+expect mode == grid
+key cmd+-
+key cmd+-
+key cmd+-
+key cmd+-
+expect columns == 5
+# Arrow keys move the selection through the grid geometry.
+scrollto 0
+select 0
+key right
+key right
+key down
+expect selectedNames == img_0008.jpg
+key shift+right
+expect selected == 2
+key esc
+# Paging and Home/End.
+key end
+expect offsetY > 10000
+key home
+expect offsetY == 0
+key pagedown
+expect offsetY > 400
+# Resizing keeps the same photo in view.
+key cmd+2
+waitload
+scrollto 30
+expect current == 30
+size 700 520
+wait 0.5
+expect current == 30
+size 1400 900
+wait 0.5
+expect current == 30
+shot 01-flow-after-resize
+key cmd+1
+size 1100 760

@@ -1,0 +1,15 @@
+# Narrow window and full screen chrome.
+size 480 360
+open $DATA/synthetic
+waitload
+shot 00-narrow-grid
+key cmd+2
+waitload
+shot 01-narrow-flow
+key cmd+1
+size 1280 820
+waitload
+fullscreen
+waitload
+shot 02-fullscreen
+fullscreen

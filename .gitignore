@@ -1,0 +1,11 @@
+# Build output
+/build/
+/dist/
+
+# macOS
+.DS_Store
+
+# Local tool settings (may contain machine-specific paths)
+/.claude/
+.vscode/
+*.xcuserstate

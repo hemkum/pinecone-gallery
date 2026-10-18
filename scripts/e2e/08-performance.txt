@@ -1,0 +1,27 @@
+# Frame pacing and pop-in while scrolling 3,000 photos at fixed speeds.
+# PERF lines: fps, 95th-percentile and worst frame time, hitches (frames late
+# by more than half a frame), and how often visible photos were still blank.
+size 1280 820
+open $DATA/big
+waitload 20
+expect count == 3000
+perf grid-5col-1000 5 1000
+perf grid-5col-3000 4 3000
+action toggleSquareThumbnails:
+waitload
+perf justified-1500 4 1500
+action toggleSquareThumbnails:
+key cmd+=
+key cmd+=
+key cmd+=
+waitload
+perf grid-2col-1500 4 1500
+key cmd+2
+waitload
+perf flow-800 5 800
+perf flow-2500 4 2500
+key cmd+4
+waitload
+perf flow-horizontal-1500 4 1500
+key cmd+3
+key cmd+1

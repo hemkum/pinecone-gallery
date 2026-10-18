@@ -1,0 +1,30 @@
+name: Release
+
+# Push a tag like v1.2.0 (matching CFBundleShortVersionString in
+# Resources/Info.plist) to build the universal app and publish a release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version
+        run: |
+          version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match Info.plist version $version"; exit 1
+          fi
+      - name: Build
+        run: make release
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.zip \
+            --title "Pinecone Gallery ${GITHUB_REF_NAME#v}" --generate-notes

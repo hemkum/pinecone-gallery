@@ -1,0 +1,37 @@
+# Basic launch, grid and flow, both directions, both themes.
+size 1100 760
+expect gallery == empty
+shot 00-empty-no-folder
+open $DATA/synthetic
+waitload
+expect count == 400
+expect mode == grid
+expect subtitle == 400 photos
+shot 01-grid
+action toggleSquareThumbnails:
+waitload
+expect square == false
+shot 02-grid-justified
+action toggleSquareThumbnails:
+key cmd+2
+waitload
+expect mode == flow
+shot 03-flow
+key down
+key down
+expect current == 1
+expect subtitle contains 2 of 400
+shot 04-flow-stepped
+key cmd+4
+waitload
+expect axis == horizontal
+shot 05-flow-horizontal
+key cmd+1
+waitload
+shot 06-grid-horizontal
+key cmd+3
+appearance light
+waitload
+shot 07-grid-light
+appearance dark
+state

@@ -1,0 +1,43 @@
+# Auto-scroll: continuous and stepped, speed changes, pause on user scroll, looping.
+size 1100 760
+open $DATA/synthetic
+waitload
+key space
+expect autoscroll == true
+expect hud contains Auto-scroll
+wait 2
+expect offsetY > 100
+shot 00-autoscrolling
+key cmd+]
+expect speed == 5
+key cmd+[
+expect speed == 4
+# A user scroll pauses it.
+wheel 0 -20 precise 3
+expect autoscroll == false
+expect hud contains paused
+# Stepped in Flow: one photo (or one screen of a tall photo) per step.
+key cmd+2
+action autoScrollStepped:
+expect style == stepped
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+action autoScrollFaster:
+expect speed == 10
+scrollto 0
+key space
+wait 2.4
+expect offsetY > 500
+key space
+expect autoscroll == false
+# Looping: from the end, it returns to the start.
+action autoScrollContinuous:
+key cmd+1
+key end
+key space
+wait 3.5
+expect offsetY < 2000
+key space
