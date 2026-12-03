@@ -29,7 +29,7 @@ app: $(SOURCES) Resources/Info.plist Resources/AppIcon.icns
 
 bundle-resources:
 	@cp Resources/Info.plist "$(BUNDLE)/Contents/Info.plist"
-	@cp Resources/AppIcon.icns "$(BUNDLE)/Contents/Resources/AppIcon.icns"
+	@cp Resources/AppIcon.icns LICENSE "$(BUNDLE)/Contents/Resources/"
 	@codesign --force --deep --sign - "$(BUNDLE)" 2>/dev/null
 	@echo "Built $(BUNDLE)"
 
@@ -75,7 +75,9 @@ universal: $(SOURCES)
 release: test universal
 	@mkdir -p dist
 	@rm -f "$(ZIP)"
-	ditto -c -k --keepParent "$(BUNDLE)" "$(ZIP)"
+	ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent "$(BUNDLE)" "$(ZIP)"
+	@unzip -p "$(ZIP)" "$(APP_NAME).app/Contents/Resources/LICENSE" | cmp - LICENSE
+	@! unzip -Z -1 "$(ZIP)" | grep -Eq '(^|/)(__MACOSX(/|$$)|\._)'
 	@shasum -a 256 "$(ZIP)"
 
 # Regenerates Resources/AppIcon.icns from scripts/make-icon.swift.

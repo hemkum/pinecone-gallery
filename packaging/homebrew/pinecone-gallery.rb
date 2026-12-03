@@ -11,13 +11,6 @@ cask "pinecone-gallery" do
 
   app "Pinecone Gallery.app"
 
-  # The app is open source but not notarized; clear the quarantine flag so
-  # the first launch isn't blocked by Gatekeeper.
-  postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-dr", "com.apple.quarantine", "#{appdir}/Pinecone Gallery.app"]
-  end
-
   zap trash: [
     "~/Library/Preferences/io.github.hemkum.pinecone-gallery.plist",
     "~/Library/Saved Application State/io.github.hemkum.pinecone-gallery.savedState",

@@ -145,8 +145,9 @@ These are the things that broke before. Don't relearn them.
 - Minimum macOS 13; builds pass `-target …-apple-macos13.0`. APIs newer than 13
   (CADisplayLink on views) are behind `#available` with timer fallbacks.
 - `make release` = tests + universal (arm64 + x86_64, `lipo`) + ad-hoc signed zip.
-  The app is not notarized (no Developer ID); the Homebrew cask clears quarantine
-  in `postflight`, and the README explains Open Anyway for direct downloads.
+  The app bundle includes the MIT notice. The cask preserves macOS quarantine.
+  The README documents source builds and macOS's per-app approval for the
+  ad-hoc signed download.
 - Releasing a version: bump `CFBundleShortVersionString` (and `CFBundleVersion`)
   in `Resources/Info.plist`, commit, run `scripts/release.sh`. It tags, waits for
   `.github/workflows/release.yml` to attach the zip, then updates

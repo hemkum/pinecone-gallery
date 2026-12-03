@@ -2,6 +2,12 @@
 /build/
 /dist/
 
+# Private workspace files
+/local/
+.env
+.env.*
+!.env.example
+
 # macOS
 .DS_Store
 
@@ -9,3 +15,11 @@
 /.claude/
 .vscode/
 *.xcuserstate
+
+# Private chat archives and credentials
+.chats/
+CLAUDE.local.md
+*.pem
+*.key
+*.p12
+*.pfx

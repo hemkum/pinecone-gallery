@@ -42,11 +42,7 @@ brew install --cask hemkum/tap/pinecone-gallery
 
 Get `PineconeGallery-<version>.zip` from [Releases](https://github.com/hemkum/pinecone-gallery/releases), unzip it and drag **Pinecone Gallery** to Applications.
 
-The app is open source but not notarized by Apple, so the first launch of a downloaded copy is blocked. Open **System Settings › Privacy & Security** and click **Open Anyway**, or run:
-
-```bash
-xattr -dr com.apple.quarantine "/Applications/Pinecone Gallery.app"
-```
+The Homebrew and GitHub downloads are ad-hoc signed and currently lack Apple notarization. If Gatekeeper blocks the first launch and you choose to trust the download, try to open the app, then use **System Settings › Privacy & Security › Open Anyway** to approve this app. You can also build it locally from source. [Apple’s launch guidance](https://support.apple.com/en-us/102445).
 
 ### Build from source
 
@@ -58,7 +54,7 @@ cd pinecone-gallery
 make install
 ```
 
-`make install` builds the app and copies it to `/Applications` (or `~/Applications`). Apps you build yourself open without any Gatekeeper prompt.
+`make install` builds the app locally and copies it to `/Applications` or `~/Applications`.
 
 ## Using it
 
@@ -103,7 +99,7 @@ Commands that don't change files (Quick Look, Copy, Share, Reveal, Open) act on 
 
 ## Privacy
 
-Pinecone Gallery never connects to the network and collects nothing. It reads the folders you open and writes only its own preferences. Deleting sends files to the Trash, where Finder's Put Back still works.
+Pinecone Gallery reads the folders you open and stores your preferences, recent folders and viewing position locally. It does not send analytics or upload your photos. It moves or copies files only when you request a file action. **Move to Trash** uses the system Trash. **Share** passes your selected photos to the macOS sharing service you choose. **Help** and **Report an Issue** open GitHub in your browser.
 
 ## Development
 
@@ -119,7 +115,7 @@ make release    # universal zip in dist/
 
 The code is plain AppKit in `Sources/`, no dependencies and no Xcode project. [AGENTS.md](AGENTS.md) explains the architecture, the design decisions and the traps worth knowing before changing anything.
 
-Bug reports and ideas are welcome in [Issues](https://github.com/hemkum/pinecone-gallery/issues).
+See [Contributing](CONTRIBUTING.md) for bug reports and changes, and [Security](SECURITY.md) for private vulnerability reporting.
 
 ## License
 
