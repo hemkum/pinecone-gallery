@@ -158,6 +158,10 @@ These are the things that broke before. Don't relearn them.
 
 ## Repository hygiene
 
+- Canonical repository: https://github.com/hemkum/pinecone-gallery. Start new
+  work from its current `main`. When using an older checkout, port reviewed
+  changes onto current `main`; do not merge obsolete repository history or
+  force-push it. Keep private migration notes and scan evidence in ignored `local/`.
 - No personal information in the repo or its history: no real names, personal
   email addresses, local paths, machine names or personal photos. Commits use the
   GitHub no-reply address for `hemkum`. The bundle identifier is
